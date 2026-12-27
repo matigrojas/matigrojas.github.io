@@ -16,7 +16,8 @@ const { education } = (await import(`../../../data/${lang}/cv.json`)).default as
 const scholarships = (await import(`../../../data/${lang}/scolarships.json`)).default as Scholarship[]
 
 type Item = {
-  sortKey: number
+  endKey: number
+  startKey: number
   kind: "education" | "scholarship"
   period: string
   title: string
@@ -27,11 +28,19 @@ type Item = {
   international?: boolean
 }
 
-const toKey = (d: Date) => d.getUTCFullYear() * 100 + d.getUTCMonth() + 1
+// Lo que sigue en curso (sin fecha de fin) va primero
+const ONGOING = Number.POSITIVE_INFINITY
+const dateKey = (d: Date) => d.getUTCFullYear() * 100 + d.getUTCMonth() + 1
+// "MM/YYYY" -> clave numérica; cualquier otro texto ("Presente", "Present") cuenta como en curso
+const periodKey = (part: string | undefined) => {
+  const m = part?.trim().match(/^(\d{1,2})\/(\d{4})$/)
+  return m ? Number(m[2]) * 100 + Number(m[1]) : ONGOING
+}
 
 const items: Item[] = [
   ...education.map((e): Item => ({
-    sortKey: toKey(new Date(e.startDate)),
+    endKey: e.endDate ? dateKey(new Date(e.endDate)) : ONGOING,
+    startKey: dateKey(new Date(e.startDate)),
     kind: "education",
     period: `${new Date(e.startDate).getUTCFullYear()} — ${e.endDate ? new Date(e.endDate).getUTCFullYear() : t.present}`,
     title: e.area,
@@ -39,9 +48,10 @@ const items: Item[] = [
   })),
   ...scholarships.map((s): Item => {
     // period con formato "MM/YYYY — MM/YYYY"
-    const [month, year] = s.period.split("—")[0].trim().split("/").map(Number)
+    const [start, end] = s.period.split("—")
     return {
-      sortKey: (year || 0) * 100 + (month || 0),
+      endKey: periodKey(end),
+      startKey: periodKey(start),
       kind: "scholarship",
       period: s.period,
       title: s.title,
@@ -52,7 +62,10 @@ const items: Item[] = [
       international: s.scope.toLowerCase().includes("international"),
     }
   }),
-].sort((a, b) => b.sortKey - a.sortKey)
+].sort((a, b) =>
+  // Por fecha de finalización (más reciente primero); a igual fin, por fecha de inicio
+  a.endKey === b.endKey ? b.startKey - a.startKey : b.endKey > a.endKey ? 1 : -1
+)
 ---
 
 <Section id="trayectoria" title={t.title}>
