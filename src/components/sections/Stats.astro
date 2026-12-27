@@ -1,0 +1,70 @@
+---
+const { lang = 'es' } = Astro.props;
+
+const i18n = {
+  es: { pubs: "publicaciones", journals: "artículos en revistas", projects: "proyectos de investigación", teaching: "cargos docentes", label: "Resumen" },
+  en: { pubs: "publications", journals: "journal articles", projects: "research projects", teaching: "teaching positions", label: "Summary" },
+}
+const t = i18n[lang as "es" | "en"]
+
+// Todo se calcula desde los JSON: al agregar datos, las cifras se actualizan solas
+const publications = (await import(`../../../data/${lang}/publications.json`)).default as { type: string }[]
+const projects = (await import(`../../../data/${lang}/projects.json`)).default as unknown[]
+const teaching = (await import(`../../../data/${lang}/teaching.json`)).default as unknown[]
+const journals = publications.filter((p) => p.type.toLowerCase() === "journal").length
+
+const stats = [
+  [publications.length, t.pubs],
+  [journals, t.journals],
+  [projects.length, t.projects],
+  [teaching.length, t.teaching],
+]
+---
+
+<dl class="stats" aria-label={t.label}>
+  {stats.map(([n, label]) => (
+    <div class="stat">
+      <dt>{label}</dt>
+      <dd>{n}</dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    margin: 0;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    background: var(--surface);
+    padding: 16px 18px;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  dt {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  @media (width <= 700px) {
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

@@ -4,92 +4,42 @@ const isEs = currentLang === 'es';
 
 const { pathname } = Astro.url;
 
-// 1. Extraemos la ruta limpia quitando /es o /en al inicio
-// Ejemplo: "/es/blog/post-1" o "/en/blog/post-1" -> "/blog/post-1"
-// Ejemplo: "/es" o "/en" -> "/"
+// Quitamos /es o /en al inicio para apuntar a la misma ruta en el otro idioma
 const cleanPath = pathname.replace(/^\/(en|es)(\/|$)/, '/') || '/';
-
-// Aseguramos que la ruta limpia empiece con "/" sin duplicar
 const formattedCleanPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-
-// 2. Apuntamos explícitamente a /es/... o /en/...
-const targetLang = isEs ? 'en' : 'es';
-const targetPath = `/${targetLang}${formattedCleanPath}`.replace(/\/+/g, '/');
+const otherPath = (lang: string) => `/${lang}${formattedCleanPath}`.replace(/\/+/g, '/');
 ---
 
-<a 
-  href={targetPath} 
-  class:list={["lang-toggle", { "is-en": !isEs }]} 
-  aria-label={`Cambiar idioma a ${isEs ? 'Inglés' : 'Español'}`}
-  role="switch"
-  aria-checked={!isEs}
->
-  <!-- La pelotita blanca deslizable -->
-  <span class="thumb"></span>
-  <span class="label es">ES</span>
-  <span class="label en">EN</span>
-</a>
+<div class="lang" role="group" aria-label={isEs ? "Idioma" : "Language"}>
+  <a href={otherPath('es')} hreflang="es" lang="es" aria-current={isEs ? "page" : undefined} class:list={{ on: isEs }}>ES</a>
+  <a href={otherPath('en')} hreflang="en" lang="en" aria-current={!isEs ? "page" : undefined} class:list={{ on: !isEs }}>EN</a>
+</div>
 
 <style>
-  .lang-toggle {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    width: 68px;
-    height: 32px;
-    background-color: #e2e8f0; /* Fondo gris neutro constante */
+  .lang {
+    display: flex;
+    flex-shrink: 0;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 3px;
-    text-decoration: none;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  /* Pelotita / pastilla blanca indicadora */
-  .thumb {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 31px;
-    height: 26px;
-    background-color: #ffffff; /* Pelotita siempre blanca */
-    border-radius: 999px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 1;
-  }
-
-  /* Mover la pelotita a la derecha cuando es EN */
-  .lang-toggle.is-en .thumb {
-    transform: translateX(31px);
-  }
-
-  /* Estilo base de los textos */
-  .label {
-    flex: 1;
-    text-align: center;
-    font-size: 0.75rem;
+    padding: 2px;
+    font-size: 0.78rem;
     font-weight: 600;
-    color: #64748b; /* Texto inactivo (gris) */
-    z-index: 2;
-    transition: color 0.25s ease, font-weight 0.25s ease;
+    background: var(--surface);
   }
 
-  /* Cuando está en ES: resalta ES en negro sobre la pelotita */
-  .lang-toggle:not(.is-en) .label.es {
-    color: #0f172a; /* Negro/Gris oscuro neutro */
-    font-weight: 700;
+  a {
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: var(--muted);
   }
 
-  /* Cuando está en EN: resalta EN en negro sobre la pelotita */
-  .lang-toggle.is-en .label.en {
-    color: #0f172a; /* Negro/Gris oscuro neutro */
-    font-weight: 700;
+  a:hover {
+    text-decoration: none;
+    color: var(--text);
   }
 
-  /* Accesibilidad con teclado */
-  .lang-toggle:focus-visible {
-    outline: 2px solid #0f172a;
-    outline-offset: 2px;
+  a.on {
+    background: var(--text);
+    color: var(--bg);
   }
 </style>

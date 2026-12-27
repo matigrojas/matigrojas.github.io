@@ -2,166 +2,205 @@
 import Section from "@/components/Section.astro"
 const { lang = 'es' } = Astro.props;
 
-// Diccionario para la lógica del renderizado de autores y links
 const i18n = {
   es: {
+    title: "Publicaciones",
+    total: "en total",
     and: " y ",
-    view: "Ver publicación ↗",
+    all: "Todas",
+    journals: "Revistas",
+    conferences: "Congresos",
+    filter: "Filtrar publicaciones",
     types: {
-      "journal": "Revista Científica",
-      "international conference": "Congreso Internacional",
-      "national conference": "Congreso Nacional",
-      "book chapter": "Capítulo de Libro"
-    }
+      "journal": "Revista",
+      "international conference": "Congreso internacional",
+      "national conference": "Congreso nacional",
+      "book chapter": "Capítulo de libro"
+    } as Record<string, string>
   },
   en: {
+    title: "Publications",
+    total: "in total",
     and: " and ",
-    view: "View publication ↗",
+    all: "All",
+    journals: "Journals",
+    conferences: "Conferences",
+    filter: "Filter publications",
     types: {
-      "journal": "Journal Article",
-      "international conference": "International Conference",
-      "national conference": "National Conference",
-      "book chapter": "Book Chapter"
-    }
+      "journal": "Journal",
+      "international conference": "International conference",
+      "national conference": "National conference",
+      "book chapter": "Book chapter"
+    } as Record<string, string>
   }
 };
+const t = i18n[lang as "es" | "en"]
 
-// Cargamos el archivo correspondiente mediante importación dinámica segura
-const publicationsModule = await import(`../../../data/${lang}/publications.json`);
-const publications = publicationsModule.default;
+const TAG_CLASS: Record<string, string> = {
+  "journal": "accent",
+  "international conference": "warn",
+  "national conference": "ok",
+}
+
+type Publication = { title: string; authors: string; venue: string; year: number; type: string; doi?: string; url?: string }
+const publications = (await import(`../../../data/${lang}/publications.json`)).default as Publication[]
 
 const MY_NAME = "Matías Gabriel Rojas";
 
-// Ordenar por año (descendente)
-const sortedPubs = publications.sort((a, b) => b.year - a.year);
-
-// Agrupar por año
+const sortedPubs = [...publications].sort((a, b) => b.year - a.year);
 const groups = sortedPubs.reduce((acc, pub) => {
-  const year = pub.year;
-  if (!acc[year]) acc[year] = [];
-  acc[year].push(pub);
+  (acc[pub.year] ??= []).push(pub);
   return acc;
-}, {});
+}, {} as Record<number, Publication[]>);
+const years = Object.keys(groups).map(Number).sort((a, b) => b - a);
 
-const years = Object.keys(groups).sort((a, b) => b - a);
+const journals = publications.filter((p) => p.type.toLowerCase() === "journal").length
+const conferences = publications.length - journals
 ---
 
-<Section>
-  <div class="publications-wrapper">
-    {years.map(year => (
+<Section id="publicaciones" title={t.title} count={`${publications.length} ${t.total}`}>
+  <div class="filters no-print" role="group" aria-label={t.filter}>
+    <button type="button" class="on" aria-pressed="true" data-filter="all">{t.all} · {publications.length}</button>
+    <button type="button" aria-pressed="false" data-filter="journal">{t.journals} · {journals}</button>
+    <button type="button" aria-pressed="false" data-filter="conference">{t.conferences} · {conferences}</button>
+  </div>
+
+  <div class="publications">
+    {years.map((year) => (
       <div class="year-block">
-        <span class="year-label">{year}</span>
-        <ul class="pub-list">
-          {groups[year].map((pub) => (
-            <li class="pub-card">
-              <header>
-                <div class="meta">
-                  <span class={`badge ${pub.type.toLowerCase().replace(/\s+/g, '-')}`}>
-                    {i18n[lang].types[pub.type.toLowerCase()] || pub.type}
-                  </span>
-                </div>
-                <h3>{pub.title}</h3>
+        <span class="year">{year}</span>
+        <ol class="pub-list">
+          {groups[year].map((pub) => {
+            const type = pub.type.toLowerCase()
+            const authors = pub.authors.split(/, | y | and /).map((a) => a.trim())
+            return (
+              <li class="pub" data-kind={type === "journal" ? "journal" : "conference"}>
+                <span class={`tag ${TAG_CLASS[type] ?? ""}`}>{t.types[type] ?? pub.type}</span>
+                <h3>
+                  {pub.url
+                    ? <a href={pub.url} target="_blank" rel="noopener noreferrer">{pub.title}</a>
+                    : pub.title}
+                </h3>
                 <p class="authors">
-                  {/* Separamos por coma o por el conector idiomático original del JSON */}
-                  {pub.authors.split(/, | y | and /).map((author, i, arr) => (
-                    <span>
-                      {author.trim() === MY_NAME ? <strong>{author}</strong> : author}
-                      {i < arr.length - 1 ? (i === arr.length - 2 ? i18n[lang].and : ", ") : ""}
-                    </span>
+                  {authors.map((author, i) => (
+                    <span>{author === MY_NAME ? <strong>{author}</strong> : author}{i < authors.length - 1 ? (i === authors.length - 2 ? t.and : ", ") : ""}</span>
                   ))}
                 </p>
-                <p class="journal-info">
-                  <span>{pub.venue}</span>
-                  {pub.doi && <span class="doi-text"> • DOI: {pub.doi}</span>}
+                <p class="venue">
+                  <em>{pub.venue}</em>
+                  {pub.doi && (
+                    <> · <a class="mono" href={`https://doi.org/${pub.doi}`} target="_blank" rel="noopener noreferrer">doi:{pub.doi}</a></>
+                  )}
                 </p>
-                {pub.url && (
-                  <a href={pub.url} target="_blank" rel="noopener noreferrer" class="external-link">
-                    {i18n[lang].view}
-                  </a>
-                )}
-              </header>
-            </li>
-          ))}
-        </ul>
+              </li>
+            )
+          })}
+        </ol>
       </div>
     ))}
   </div>
 </Section>
 
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>("#publicaciones .filters button")
+  buttons.forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const filter = btn.dataset.filter
+      buttons.forEach((b) => {
+        b.classList.toggle("on", b === btn)
+        b.setAttribute("aria-pressed", String(b === btn))
+      })
+      document.querySelectorAll<HTMLElement>("#publicaciones .pub").forEach((pub) => {
+        pub.hidden = filter !== "all" && pub.dataset.kind !== filter
+      })
+      document.querySelectorAll<HTMLElement>("#publicaciones .year-block").forEach((block) => {
+        block.hidden = !block.querySelector(".pub:not([hidden])")
+      })
+    })
+  )
+</script>
+
 <style>
-  /* Se mantienen tus estilos originales para asegurar la estética profesional */
-  .publications-wrapper {
+  .filters {
     display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: -6px 0 18px;
   }
+
+  .filters button {
+    font: 600 0.8rem var(--sans);
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .filters button.on {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
   .year-block {
     display: grid;
-    grid-template-columns: 70px 1fr;
-    gap: 1.5rem;
+    grid-template-columns: 64px 1fr;
+    gap: 16px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
   }
-  .year-label {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: #666;
-    opacity: 0.8;
+
+  .year-block[hidden] {
+    display: none;
   }
+
+  .year {
+    font: 700 1rem var(--mono);
+    color: var(--muted);
+    padding-top: 2px;
+  }
+
   .pub-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 1.8rem;
+    gap: 20px;
   }
-  .pub-card h3 {
-    font-size: 1.05rem;
+
+  h3 {
+    font-size: 1rem;
     font-weight: 600;
-    line-height: 1.3;
-    margin: 6px 0;
-    color: #111;
+    line-height: 1.4;
+    margin: 6px 0 4px;
   }
+
+  h3 a {
+    color: var(--text);
+  }
+
   .authors {
-    font-size: 0.9rem;
-    color: #444;
-    margin-bottom: 4px;
+    font-size: 0.88rem;
   }
+
   .authors strong {
-    color: #000;
-    font-weight: 700;
+    color: var(--text);
   }
-  .journal-info {
+
+  .venue {
     font-size: 0.85rem;
-    font-style: italic;
-    color: #666;
   }
-  .doi-text {
-    font-style: normal;
-    font-family: ui-monospace, monospace;
-    font-size: 0.75rem;
+
+  .venue .mono {
+    color: var(--accent);
+    white-space: normal;
+    word-break: break-all;
   }
-  .badge {
-    font-size: 0.6rem;
-    font-weight: 800;
-    padding: 1px 6px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-  }
-  .journal { background: #e0f2fe; color: #0369a1; }
-  .international-conference { background: #fef2f2; color: #991b1b; }
-  .national-conference { background: #f0fdf4; color: #166534; }
-  .external-link {
-    display: inline-block;
-    margin-top: 8px;
-    font-size: 0.8rem;
-    color: #2563eb;
-    text-decoration: none;
-    font-weight: 500;
-  }
-  .external-link:hover { text-decoration: underline; }
-  @media (max-width: 700px) {
-    .year-block { grid-template-columns: 1fr; gap: 0.5rem; }
-    .year-label { border-bottom: 1px solid #eee; display: block; width: 100%; }
+
+  @media (width <= 700px) {
+    .year-block {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
   }
 </style>

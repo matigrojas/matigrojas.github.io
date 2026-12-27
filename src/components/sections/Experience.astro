@@ -1,102 +1,77 @@
 ---
-import Section from "@/components/Section.astro"
-
 const { lang = 'es' } = Astro.props;
 
-// Cargamos el archivo correspondiente
-const work = (await import(`../../../data/${lang}/work.json`)).default;
+const i18n = {
+  es: { present: "Actual" },
+  en: { present: "Present" },
+}
+
+type Work = { name: string; position: string; startDate: string; endDate?: string | null; summary: string; highlights: string[] }
+const work = (await import(`../../../data/${lang}/work.json`)).default as Work[]
 ---
 
-<Section>
-  <ul>
-    {
-      work.map(({ name, startDate, endDate, position, summary, highlights }) => {
-        const startYear = new Date(startDate).getFullYear()
-        const endYear = endDate != null ? new Date(endDate).getFullYear() : "Actual"
-        const years = `${startYear} — ${endYear}`
+<ul class="jobs">
+  {work.map(({ name, startDate, endDate, position, summary, highlights }) => {
+    const startYear = new Date(startDate).getUTCFullYear()
+    const endYear = endDate ? new Date(endDate).getUTCFullYear() : i18n[lang as "es" | "en"].present
+    const years = startYear === endYear ? `${startYear}` : `${startYear} — ${endYear}`
 
-        return (
-          <li>
-            <article>
-              <header>
-                <div>
-                  <h3>{name}</h3>
-                  <h4>{position}</h4>
-                </div>
-                <time>{years}</time>
-              </header>
-
-              <footer>
-                <p>{summary}</p>
-                <ul class="highlights">
-                  {highlights.map(h => <li>{h}</li>)}
-                </ul>
-              </footer>
-            </article>
-          </li>
-        )
-      })
-    }
-  </ul>
-</Section>
+    return (
+      <li>
+        <div class="row">
+          <h3>{position}</h3>
+          <time>{years}</time>
+        </div>
+        <p class="company">{name}</p>
+        <p>{summary}</p>
+        <ul class="chips">
+          {highlights.map((h) => <li>{h}</li>)}
+        </ul>
+      </li>
+    )
+  })}
+</ul>
 
 <style>
-  ul {
+  .jobs {
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 20px;
   }
 
-  article header {
+  .row {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 4px;
+    align-items: baseline;
+    gap: 12px;
   }
 
   h3 {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #111;
-  }
-
-  h4 {
     font-size: 0.95rem;
-    color: #444;
+  }
+
+  .company {
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  p {
+    font-size: 0.86rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .chips li {
+    font-size: 0.72rem;
     font-weight: 500;
-  }
-
-  time {
-    color: #666;
-    font-size: 0.85rem;
-    font-family: ui-monospace, monospace;
-  }
-
-  footer p {
-    font-size: 0.9rem;
-    color: #666;
-    line-height: 1.4;
-  }
-
-  .highlights {
-    display: flex !important;       /* Fuerza el comportamiento flexible */
-    flex-direction: row !important;  /* Obliga a los hijos a ponerse uno al lado del otro */
-    flex-wrap: wrap;                 /* Permite saltar de línea solo si se acaba el espacio */
-    gap: 8px;
-    padding: 0;
-    margin-top: 12px;
-    list-style: none;
-  }
-
-  .highlights li {
-    display: inline-block;           /* El badge solo ocupa su propio contenido */
-    width: auto !important;          /* Anula cualquier ancho del 100% previo */
-    background: #eee;
-    color: #444;
-    font-size: 0.7rem;
-    font-weight: 500;
-    padding: 4px 10px;
+    padding: 2px 8px;
     border-radius: 6px;
-    white-space: nowrap;             /* Evita que el texto interno se parta */
+    background: var(--line);
+    color: var(--muted);
   }
 </style>

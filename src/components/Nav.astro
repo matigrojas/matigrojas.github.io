@@ -1,0 +1,110 @@
+---
+import LanguagePicker from "@/components/sections/LanguagePicker.astro"
+
+interface Props {
+  lang: "es" | "en"
+  name: string
+}
+
+const { lang, name } = Astro.props
+
+const links = {
+  es: [
+    ["sobre-mi", "Sobre mí"],
+    ["lineas", "Líneas"],
+    ["publicaciones", "Publicaciones"],
+    ["proyectos", "Proyectos"],
+    ["trayectoria", "Trayectoria"],
+    ["docencia", "Docencia"],
+    ["habilidades", "Habilidades"],
+  ],
+  en: [
+    ["sobre-mi", "About"],
+    ["lineas", "Research"],
+    ["publicaciones", "Publications"],
+    ["proyectos", "Projects"],
+    ["trayectoria", "Background"],
+    ["docencia", "Teaching"],
+    ["habilidades", "Skills"],
+  ],
+}
+
+const short = name.split(" ").map((w, i, a) => (i === a.length - 1 ? w : `${w[0]}.`)).join(" ")
+---
+
+<nav class="nav no-print" aria-label={lang === "es" ? "Secciones" : "Sections"}>
+  <div class="inner">
+    <a class="brand" href="#top">{short}</a>
+    <ul>
+      {links[lang].map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}
+    </ul>
+    <LanguagePicker currentLang={lang} />
+  </div>
+</nav>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .inner {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .brand {
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .brand:hover {
+    text-decoration: none;
+  }
+
+  ul {
+    display: flex;
+    gap: 18px;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 90%, transparent);
+  }
+
+  ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  ul a {
+    color: var(--muted);
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  ul a:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  @media (width <= 700px) {
+    .inner {
+      padding: 0 16px;
+      gap: 12px;
+    }
+
+    .brand {
+      display: none;
+    }
+  }
+</style>

@@ -3,188 +3,86 @@ import Section from "@/components/Section.astro"
 
 const { lang = 'es' } = Astro.props;
 
-// Cargamos el archivo correspondiente
-const basics = (await import(`../../../data/${lang}/cv.json`)).default;
-const { interests } = basics
-
+type Interest = { name: string; description: string; image: string }
+const { interests } = (await import(`../../../data/${lang}/cv.json`)).default as { interests: Interest[] }
 
 const i18n = {
-  es: {
-    titulo: "Temas de interés"
-  },
-  en: {
-    titulo: "Interests"
-  }
+  es: { titulo: "Líneas de investigación" },
+  en: { titulo: "Research interests" },
 };
 ---
 
-<Section title={i18n[lang].titulo}>
+<Section id="lineas" title={i18n[lang as "es" | "en"].titulo}>
   <ul>
-    {
-      interests.map(({ description, name, image }) => {
-        return (
-          // Añadimos una key única (usando el name)
-          <li key={name}>
-            <article style={`background-image: url('${image}'); background-size: cover; background-position: center;`}>
-              <header>
-                <h3>
-                  {name}
-                </h3>
-                <p>{description}</p>
-              </header>
-            </article>
-          </li>
-        )
-      })
-    }
+    {interests.map(({ description, name, image }) => (
+      <li>
+        <article>
+          <img src={image} alt="" loading="lazy" decoding="async" />
+          <div class="body">
+            <h3>{name}</h3>
+            <p>{description}</p>
+          </div>
+        </article>
+      </li>
+    ))}
   </ul>
 </Section>
 
 <style>
-    ul {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1rem;
-      margin-inline: -16px;
-    }
-  
-    article {
-      min-height: 150px; 
-      position: relative;
-      border-radius: 8px;
-      border: 1px solid #f2f2f2;
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      height: 100%;
-      overflow: hidden;
-      transition: transform 0.3s ease;
-    }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
 
-    /* Esta es la capa de la IMAGEN */
-    article::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      /* Usamos la variable que pasamos desde el Astro */
-      background-image: var(--image-url);
-      background-size: cover;
-      background-position: center;
-      
-      /* Capa de oscurecimiento inicial integrada con la imagen */
-      background-color: rgba(0, 0, 0, 0.4);
-      background-blend-mode: darken;
-      
-      filter: grayscale(0%);
-      transition: filter 0.3s ease, background-color 0.3s ease;
-      z-index: 0;
-    }
+  article {
+    height: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
 
-    /* Estilos del TEXTO (Ahora son independientes de los filtros del padre) */
-    article header {
-      position: relative;
-      z-index: 1; /* Por encima de la imagen */
-    }
+  article:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.07);
+  }
 
-    article h3 {
-      color: #ffffff !important; /* Blanco puro */
-      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
-      margin-bottom: 4px;
-    }
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    object-fit: cover;
+    filter: saturate(0.85);
+    transition: filter 0.2s ease;
+  }
 
-    article p {
-      color: #ffffff !important; /* Blanco puro */
-      text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.9);
-      font-size: 0.75rem;
-      line-height: 1.2rem;
-    }
+  article:hover img {
+    filter: saturate(1);
+  }
 
-    /* HOVER: Solo afecta a la imagen y al contenedor */
-    article:hover {
-      transform: scale(1.02);
-    }
+  .body {
+    padding: 14px 16px 16px;
+  }
 
-    article:hover::before {
-      filter: grayscale(100%);
-      background-color: rgba(0, 0, 0, 0.6); /* Oscurecemos más para que el texto resalte */
-    }
-  
-    article a {
-      color: #111;
-    }
+  h3 {
+    font-size: 0.98rem;
+    margin-bottom: 6px;
+  }
 
-    article:hover {
-      transform: scale(1.02);
-      transition: transform 0.3s ease;
-      cursor: default; /* Ya que no son enlaces, evita el cursor de mano si no quieres confundir */
-    }
-  
-    article a:hover {
-      text-decoration: underline;
-    }
-  
-    article p {
-      font-size: 0.75rem;
-      line-height: 1.2rem;
-      margin-bottom: 4px;
-      color: #fff;
-    }
-  
-    article h3 span {
-      color: rgb(0, 188, 47);
-      animation-name: flicker;
-      animation-duration: 3s;
-      animation-timing-function: ease-in;
-      animation-iteration-count: infinite;
-    }
-  
-    footer {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      font-size: 0.6rem;
-    }
-  
-    footer span {
-      border-radius: 6px;
-      background: #eee;
-      color: #444;
-      font-size: 0.6rem;
-      font-weight: 500;
-      padding: 0.2rem 0.6rem;
-    }
-  
-    .github-code-link {
-      margin-left: 5px;
-    }
-  
-    @keyframes flicker {
-      0% {
-        opacity: 1;
-      }
-      50% {
-        opacity: 0.25;
-      }
-      100% {
-        opacity: 1;
-      }
-    }
-  
-    @media (width <= 700px) {
-      ul {
-        margin-inline: 0px;
-      }
-  
-      article {
-        border: none;
-        box-shadow: 0 1px 1px #f2f2f2;
-        padding: 0 0 16px 0;
-      }
-    }
-  
-    @media print {
-      article h3 span {
-        animation-name: none;
-      }
-    }
-  </style>
+  p {
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    article, img { transition: none; }
+    article:hover { transform: none; }
+  }
+
+  @media print {
+    ul { grid-template-columns: 1fr 1fr; }
+    img { display: none; }
+  }
+</style>

@@ -1,0 +1,100 @@
+---
+// Página completa del CV; es/index.astro y en/index.astro sólo eligen el idioma
+import Layout from "@/layouts/Layout.astro"
+import Nav from "@/components/Nav.astro"
+import Section from "@/components/Section.astro"
+import AccordionSection from "@/components/AccordionSection.astro"
+import Hero from "@/components/sections/Hero.astro"
+import Stats from "@/components/sections/Stats.astro"
+import About from "@/components/sections/About.astro"
+import Interest from "@/components/sections/Interest.astro"
+import Publications from "@/components/sections/Publications.astro"
+import Projects from "@/components/sections/projects.astro"
+import Timeline from "@/components/sections/Timeline.astro"
+import Teaching from "@/components/sections/Teaching.astro"
+import Skills from "@/components/sections/Skills.astro"
+import Languajes from "@/components/sections/Languajes.astro"
+import Experience from "@/components/sections/Experience.astro"
+
+interface Props {
+  lang: "es" | "en"
+}
+
+const { lang } = Astro.props
+
+const { basics } = (await import(`../../data/${lang}/cv.json`)).default
+const { name, label, email_conicet } = basics
+
+const i18n = {
+  es: { skills: "Habilidades e idiomas", work: "Experiencia profesional previa (desarrollo de software)" },
+  en: { skills: "Skills & languages", work: "Previous professional experience (software development)" },
+}
+const t = i18n[lang]
+---
+
+<Layout title={`${name} — ${label}`} lang={lang}>
+  <Nav lang={lang} name={name} />
+  <main id="top">
+    <Hero lang={lang} />
+    <Stats lang={lang} />
+    <About lang={lang} />
+    <Interest lang={lang} />
+    <Publications lang={lang} />
+    <Projects lang={lang} />
+    <Timeline lang={lang} />
+    <Teaching lang={lang} />
+
+    <Section id="habilidades" title={t.skills}>
+      <div class="grid-2">
+        <Skills lang={lang} />
+        <Languajes lang={lang} />
+      </div>
+    </Section>
+
+    <AccordionSection title={t.work}>
+      <Experience lang={lang} />
+    </AccordionSection>
+
+    <footer class="site">
+      <span>© {new Date().getFullYear()} {name}</span>
+      {email_conicet && <a href={`mailto:${email_conicet}`}>{email_conicet}</a>}
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .site {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 48px;
+    padding: 28px 0 48px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  @media (width <= 700px) {
+    main {
+      padding: 0 16px;
+    }
+  }
+
+  @media print {
+    main {
+      max-width: none;
+      padding: 0;
+    }
+
+    .site {
+      display: none;
+    }
+  }
+</style>
