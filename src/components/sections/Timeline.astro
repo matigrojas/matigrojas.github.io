@@ -1,0 +1,157 @@
+---
+import Section from "@/components/Section.astro"
+
+const { lang = 'es' } = Astro.props;
+
+const i18n = {
+  es: { title: "Formación y becas", present: "Presente", education: "Formación", scholarship: "Beca", intl: "Internacional", project: "Proyecto" },
+  en: { title: "Education & fellowships", present: "Present", education: "Education", scholarship: "Fellowship", intl: "International", project: "Project" },
+}
+const t = i18n[lang as "es" | "en"]
+
+type Education = { institution: string; area: string; startDate: string; endDate?: string | null }
+type Scholarship = { title: string; institution: string; project: string; period: string; location: string; details: string; scope: string }
+
+const { education } = (await import(`../../../data/${lang}/cv.json`)).default as { education: Education[] }
+const scholarships = (await import(`../../../data/${lang}/scolarships.json`)).default as Scholarship[]
+
+type Item = {
+  sortKey: number
+  kind: "education" | "scholarship"
+  period: string
+  title: string
+  subtitle: string
+  project?: string
+  details?: string
+  location?: string
+  international?: boolean
+}
+
+const toKey = (d: Date) => d.getUTCFullYear() * 100 + d.getUTCMonth() + 1
+
+const items: Item[] = [
+  ...education.map((e): Item => ({
+    sortKey: toKey(new Date(e.startDate)),
+    kind: "education",
+    period: `${new Date(e.startDate).getUTCFullYear()} — ${e.endDate ? new Date(e.endDate).getUTCFullYear() : t.present}`,
+    title: e.area,
+    subtitle: e.institution,
+  })),
+  ...scholarships.map((s): Item => {
+    // period con formato "MM/YYYY — MM/YYYY"
+    const [month, year] = s.period.split("—")[0].trim().split("/").map(Number)
+    return {
+      sortKey: (year || 0) * 100 + (month || 0),
+      kind: "scholarship",
+      period: s.period,
+      title: s.title,
+      subtitle: s.institution,
+      project: s.project,
+      details: s.details,
+      location: s.location,
+      international: s.scope.toLowerCase().includes("international"),
+    }
+  }),
+].sort((a, b) => b.sortKey - a.sortKey)
+---
+
+<Section id="trayectoria" title={t.title}>
+  <ol class="timeline">
+    {items.map((item) => (
+      <li class:list={["item", item.kind]}>
+        <span class="dot" aria-hidden="true"></span>
+        <div class="meta">
+          <time>{item.period}</time>
+          <span class="kind">{item.kind === "education" ? t.education : t.scholarship}</span>
+          {item.international && <span class="tag warn">{t.intl}</span>}
+        </div>
+        <h3>{item.title}</h3>
+        <p class="subtitle">{item.subtitle}</p>
+        {item.project && <p class="project"><strong>{t.project}:</strong> {item.project}</p>}
+        {item.details && <p class="small">{item.details}</p>}
+        {item.location && <p class="small">{item.location}</p>}
+      </li>
+    ))}
+  </ol>
+</Section>
+
+<style>
+  .timeline {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--line);
+  }
+
+  .item {
+    position: relative;
+    padding-bottom: 26px;
+  }
+
+  .item:last-child {
+    padding-bottom: 0;
+  }
+
+  .dot {
+    position: absolute;
+    left: -25px;
+    top: 7px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+  }
+
+  .education .dot {
+    background: var(--accent);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kind {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h3 {
+    font-size: 1rem;
+    line-height: 1.4;
+    margin: 4px 0 2px;
+  }
+
+  .subtitle {
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  .project {
+    font-size: 0.88rem;
+    margin-top: 4px;
+  }
+
+  .project strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .small {
+    font-size: 0.84rem;
+  }
+</style>

@@ -2,147 +2,90 @@
 import Section from "@/components/Section.astro"
 const { lang = 'es' } = Astro.props;
 
-// Diccionario de etiquetas dinámicas con terminología académica internacional
 const i18n = {
   es: {
-    advisor: "Director/a",
-    coAdvisor: "Co-Director/a",
-    funding: "Financiamiento"
+    title: "Proyectos de investigación",
+    director: "Director",
+    coDirector: "Co-director",
+    member: "Integrante",
+    dir: "Dir.",
+    codir: "Co-dir.",
+    funding: "Financiamiento",
   },
   en: {
-    advisor: "Project Director",
-    coAdvisor: "Co-director",
-    funding: "Funding"
-  }
+    title: "Research projects",
+    director: "Director",
+    coDirector: "Co-director",
+    member: "Member",
+    dir: "Dir.",
+    codir: "Co-dir.",
+    funding: "Funding",
+  },
 };
+const t = i18n[lang as "es" | "en"]
 
-// Cargamos el archivo correspondiente mediante importación dinámica segura
-const projectsModule = await import(`../../../data/${lang}/projects.json`);
-const projects = projectsModule.default;
+type Project = {
+  id: string; resolution: string; institution: string; title: string
+  director: string; coDirector?: string; period: string; amount: string
+}
+const projects = (await import(`../../../data/${lang}/projects.json`)).default as Project[]
+
+const MY_NAME = "Matías Gabriel Rojas"
+const roleOf = (p: Project) =>
+  p.director?.includes(MY_NAME) ? ["solid", t.director]
+  : p.coDirector?.includes(MY_NAME) ? ["accent", t.coDirector]
+  : ["", t.member]
 ---
 
-<Section>
-  <div class="projects-container">
-    {projects.map((project) => (
-      <article class="project-item">
-        <header>
-          <div class="title-row">
-            <h3>{project.title}</h3>
+<Section id="proyectos" title={t.title} count={projects.length}>
+  <div class="grid-2">
+    {projects.map((project) => {
+      const [cls, role] = roleOf(project)
+      return (
+        <article class="card">
+          <div class="top">
+            <span class={`tag ${cls}`}>{role}</span>
             <time>{project.period}</time>
           </div>
-          
-          <div class="subtitle-row">
-            <span class={`institution-badge ${project.institution.toLowerCase().includes('conicet') ? 'conicet' : 'university'}`}>
-              {project.institution}
-            </span>
-            <span class="resolution">{project.resolution}</span>
-          </div>
-        </header>
-
-        <div class="details">
-          <p>
-            <strong>{i18n[lang].advisor}:</strong> {project.director}
-            {project.coDirector && <span> | <strong>{i18n[lang].coAdvisor}:</strong> {project.coDirector}</span>}
+          <h3>{project.title}</h3>
+          <p class="small">{project.institution} · {project.resolution}</p>
+          <p class="small people">
+            {t.dir}: {project.director}
+            {project.coDirector && <> · {t.codir}: {project.coDirector}</>}
           </p>
-          <p class="id-amount">
-            <span>ID: {project.id}</span>
-            <span class="separator">•</span>
-            <span>{i18n[lang].funding}: {project.amount}</span>
-          </p>
-        </div>
-      </article>
-    ))}
+          <p class="mono">{t.funding}: {project.amount}</p>
+        </article>
+      )
+    })}
   </div>
 </Section>
 
 <style>
-  .projects-container {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
-
-  .project-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .title-row {
+  .top {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .title-row h3 {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: #111;
-    line-height: 1.3;
-    margin: 0;
-    max-width: 80%;
-  }
-
-  .title-row time {
-    font-size: 0.85rem;
-    color: #666;
-    font-family: ui-monospace, monospace;
-    white-space: nowrap;
-  }
-
-  .subtitle-row {
-    display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 4px;
+    gap: 12px;
     flex-wrap: wrap;
   }
 
-  .institution-badge {
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 4px;
-    text-transform: uppercase;
-  }
-
-  /* Colores institucionales */
-  .conicet { background: #003366; color: white; }
-  .university { background: #e5e7eb; color: #374151; }
-
-  .resolution {
-    font-size: 0.75rem;
-    color: #666;
-    font-style: italic;
-  }
-
-  .details {
-    font-size: 0.9rem;
-    color: #444;
+  h3 {
+    font-size: 0.98rem;
     line-height: 1.4;
+    margin: 10px 0 6px;
   }
 
-  .id-amount {
-    font-size: 0.8rem;
-    color: #888;
-    margin-top: 4px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .small {
+    font-size: 0.85rem;
   }
 
-  .separator {
-    color: #ccc;
+  .people {
+    color: var(--text);
+    margin: 4px 0;
   }
 
-  @media (max-width: 700px) {
-    .title-row {
-      flex-direction: column;
-      gap: 0.3rem;
-    }
-    .title-row h3 {
-      max-width: 100%;
-    }
+  .mono {
+    font-size: 0.75rem;
+    white-space: normal;
   }
 </style>

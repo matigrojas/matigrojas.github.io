@@ -3,10 +3,9 @@ import Section from "@/components/Section.astro"
 
 const { lang = 'es' } = Astro.props;
 
-// Cargamos el archivo correspondiente
 const basics = (await import(`../../../data/${lang}/cv.json`)).default.basics;
 
-function calcularEdad(fechaNacimiento) {
+function calcularEdad(fechaNacimiento: string) {
   const hoy = new Date();
   const nacimiento = new Date(fechaNacimiento);
   let edad = hoy.getFullYear() - nacimiento.getFullYear();
@@ -18,33 +17,25 @@ function calcularEdad(fechaNacimiento) {
 }
 
 const fechaNacimiento = "1994-10-09"; // YYYY-MM-DD
-const edad = calcularEdad(fechaNacimiento);
 
 // Reemplazamos {{edad}} por la edad actual en tiempo de build
-const summary = basics.summary.replace("{{edad}}", edad);
+const summary = basics.summary.replace("{{edad}}", String(calcularEdad(fechaNacimiento)));
 
 const i18n = {
-  es: {
-    titulo: "Sobre mí"
-  },
-  en: {
-    titulo: "About"
-  }
+  es: { titulo: "Sobre mí" },
+  en: { titulo: "About" },
 };
 ---
 
-
-
-<Section title={i18n[lang].titulo}>
-  <p class="about-text">
-    {summary}
-  </p>
+<Section id="sobre-mi" title={i18n[lang as "es" | "en"].titulo}>
+  <p class="about-text">{summary}</p>
 </Section>
 
 <style>
   .about-text {
-    text-align: justify;
-    line-height: 1.5; /* Mejora la legibilidad al justificar */
-    hyphens: auto;    /* Opcional: añade guiones para evitar huecos grandes entre palabras */
+    max-width: 66ch;
+    color: var(--text);
+    font-size: 1.02rem;
+    line-height: 1.7;
   }
 </style>

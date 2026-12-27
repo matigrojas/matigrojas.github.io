@@ -1,8 +1,7 @@
 ---
-// Eliminamos la importación fija de @cv para usar la dinámica
 interface Props {
   title: string
-  lang?: string // Añadimos la prop de idioma
+  lang?: string
 }
 
 const { title, lang = 'es' } = Astro.props
@@ -10,22 +9,25 @@ const { title, lang = 'es' } = Astro.props
 // Cargamos los datos básicos según el idioma para los metadatos
 const basics = (await import(`../../data/${lang}/cv.json`)).default.basics;
 const { image, summary, url } = basics
+const description = summary.replace(/\s*\{\{edad\}\}[^.]*\./, "")
 ---
 
 <!doctype html>
-<html lang={lang}> <head>
+<html lang={lang}>
+<head>
     <meta charset="UTF-8">
     <title>{title}</title>
-    <meta name="description" content={summary} />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" as="image" href={image} />
 
     <meta property="og:url" content={url}/>
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={summary} />
-    <meta property="og:image" content={image} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(image, url).href} />
 </head>
 <body>
     <slot/>
@@ -33,86 +35,178 @@ const { image, summary, url } = basics
 </html>
 
 <style is:global>
-	html {
-	  font-family:
-		Menlo,
-		Monaco,
-		Lucida Console,
-		"Courier New",
-		Courier,
-		monospace;
-	  background: #fff;
-	  letter-spacing: -0.025rem;
+	:root {
+	  --bg: #fbfbfa;
+	  --surface: #ffffff;
+	  --text: #16181d;
+	  --muted: #5b616e;
+	  --line: #e7e7e4;
+	  --accent: #0f6b73;
+	  --accent-soft: #e3f1f1;
+	  --on-accent: #ffffff;
+	  --warn-bg: #fdeee6;
+	  --warn-fg: #a2400f;
+	  --ok-bg: #eef3e3;
+	  --ok-fg: #4c6a12;
+	  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+	  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	  --radius: 14px;
 	}
-  
-	body,
-	figure {
-	  margin: 0;
-	  padding: 0;
+
+	@media (prefers-color-scheme: dark) {
+	  :root {
+	    --bg: #111315;
+	    --surface: #181b1e;
+	    --text: #e9eaec;
+	    --muted: #9aa1ab;
+	    --line: #2a2e33;
+	    --accent: #5cc4c9;
+	    --accent-soft: #16302f;
+	    --on-accent: #0b1f20;
+	    --warn-bg: #3a2317;
+	    --warn-fg: #f2a37a;
+	    --ok-bg: #1f2a13;
+	    --ok-fg: #b5d27a;
+	  }
 	}
-  
-	a {
-	  text-decoration: none;
-	}
-  
-	ul {
-	  list-style: none;
-	  margin: 0;
-	  padding: 0;
-	}
-  
+
 	*,
 	*::before,
 	*::after {
 	  box-sizing: border-box;
 	}
-  
+
+	html {
+	  font-family: var(--sans);
+	  background: var(--bg);
+	  color: var(--text);
+	  scroll-behavior: smooth;
+	  scroll-padding-top: 72px;
+	  -webkit-font-smoothing: antialiased;
+	}
+
+	body,
+	figure {
+	  margin: 0;
+	  padding: 0;
+	}
+
+	body {
+	  line-height: 1.6;
+	}
+
+	a {
+	  color: var(--accent);
+	  text-decoration: none;
+	}
+
+	a:hover {
+	  text-decoration: underline;
+	}
+
+	:focus-visible {
+	  outline: 2px solid var(--accent);
+	  outline-offset: 2px;
+	  border-radius: 4px;
+	}
+
+	ul,
+	ol {
+	  list-style: none;
+	  margin: 0;
+	  padding: 0;
+	}
+
 	h1,
 	h2,
 	h3,
 	h4 {
 	  margin: 0;
-	  font-family:
-		system-ui,
-		-apple-system,
-		BlinkMacSystemFont,
-		"Segoe UI",
-		Roboto,
-		Oxygen,
-		Ubuntu,
-		Cantarell,
-		"Open Sans",
-		"Helvetica Neue",
-		sans-serif;
+	  line-height: 1.3;
 	}
-  
+
 	p {
-	  color: #666;
-	  font-size: 0.9rem;
-	  line-height: 1.5;
+	  color: var(--muted);
+	  font-size: 0.95rem;
+	  line-height: 1.6;
 	  margin: 0;
 	  text-wrap: pretty;
 	}
-  
+
+	time,
+	.mono {
+	  font-family: var(--mono);
+	  font-size: 0.8rem;
+	  color: var(--muted);
+	  white-space: nowrap;
+	}
+
+	.card {
+	  background: var(--surface);
+	  border: 1px solid var(--line);
+	  border-radius: var(--radius);
+	  padding: 18px 20px;
+	}
+
+	.grid-2 {
+	  display: grid;
+	  grid-template-columns: repeat(2, minmax(0, 1fr));
+	  gap: 14px;
+	}
+
+	.tag {
+	  display: inline-block;
+	  font-size: 0.68rem;
+	  font-weight: 700;
+	  letter-spacing: 0.03em;
+	  text-transform: uppercase;
+	  padding: 2px 8px;
+	  border-radius: 6px;
+	  background: var(--line);
+	  color: var(--muted);
+	  white-space: nowrap;
+	}
+
+	.tag.accent { background: var(--accent-soft); color: var(--accent); }
+	.tag.solid { background: var(--accent); color: var(--on-accent); }
+	.tag.warn { background: var(--warn-bg); color: var(--warn-fg); }
+	.tag.ok { background: var(--ok-bg); color: var(--ok-fg); }
+
+	@media (width <= 700px) {
+	  .grid-2 {
+	    grid-template-columns: 1fr;
+	  }
+	}
+
 	.print {
 	  display: none !important;
 	}
-  
+
 	@media print {
+	  html {
+	    background: #fff;
+	    color: #000;
+	  }
+
 	  .no-print {
 		display: none !important;
 	  }
-  
+
 	  .print {
 		display: block !important;
 	  }
-  
+
 	  astro-dev-toolbar {
 		display: none !important;
 	  }
-  
-	  article {
+
+	  article,
+	  li {
 		break-inside: avoid;
 	  }
+
+	  details > *:not(summary) {
+	    display: block !important;
+	  }
 	}
-  </style>
+</style>

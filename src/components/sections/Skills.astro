@@ -1,68 +1,46 @@
 ---
-import Section from "@/components/Section.astro"
-
 const { lang = 'es' } = Astro.props;
 
-// Cargamos el archivo correspondiente
-const skillsData = (await import(`../../../data/${lang}/skills.json`)).default;
-
-
+const skillsData = (await import(`../../../data/${lang}/skills.json`)).default as Record<string, string[]>
 const categories = Object.keys(skillsData);
 ---
 
-<Section>
-  <div class="skills-wrapper">
-    {categories.map((category) => (
-      <div class="skill-group">
-        <h4>{category}</h4>
-        <ul class="badge-list">
-          {skillsData[category].map((skill) => (
-            <li class="skill-badge">{skill}</li>
-          ))}
-        </ul>
-      </div>
-    ))}
-  </div>
-</Section>
+<div class="card">
+  {categories.map((category) => (
+    <div class="group">
+      <h3>{category}</h3>
+      <ul>
+        {skillsData[category].map((skill) => <li>{skill}</li>)}
+      </ul>
+    </div>
+  ))}
+</div>
 
 <style>
-  .skills-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
+  .group + .group {
+    margin-top: 16px;
   }
 
-  .skill-group h4 {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #666;
-    margin-bottom: 0.6rem;
+  h3 {
+    font-size: 0.75rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 8px;
   }
 
-  .badge-list {
+  ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    list-style: none;
-    padding: 0;
+    gap: 6px;
   }
 
-  .skill-badge {
-    background: #f4f4f5;
-    color: #3f3f46;
-    font-size: 0.8rem;
-    font-weight: 500;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid #e4e4e7;
-    transition: all 0.2s ease;
-  }
-
-  .skill-badge:hover {
-    background: #18181b;
-    color: #ffffff;
-    border-color: #18181b;
+  li {
+    font-size: 0.82rem;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
   }
 </style>

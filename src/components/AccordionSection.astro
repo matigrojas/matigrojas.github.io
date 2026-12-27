@@ -1,5 +1,4 @@
 ---
-// src/components/AccordionSection.astro
 interface Props {
   title: string;
   open?: boolean;
@@ -11,7 +10,7 @@ const { title, open = false } = Astro.props;
 <details open={open}>
   <summary>
     <h2>{title}</h2>
-    <span class="icon">↓</span>
+    <span class="icon" aria-hidden="true">↓</span>
   </summary>
   <div class="content">
     <slot />
@@ -20,49 +19,56 @@ const { title, open = false } = Astro.props;
 
 <style>
   details {
-    margin-bottom: 2rem;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 1rem;
+    margin-top: 40px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
 
   summary {
     display: flex;
-    justify-content: space-between; /* Empuja la flecha al extremo derecho */
-    align-items: center;           /* Centra verticalmente la flecha con el texto */
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
     cursor: pointer;
     list-style: none;
-    padding: 1rem 0;               /* Añade espacio para que sea fácil clickear */
+    padding: 14px 0;
   }
 
-  /* Para quitar la flecha por defecto en todos los navegadores */
   summary::-webkit-details-marker {
     display: none;
   }
 
   summary h2 {
-    margin: 0; /* Quita el margen para que no desalinee la flecha */
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  summary:hover h2 {
+    color: var(--text);
   }
 
   .icon {
-    font-size: 1.2rem;
-    color: #666;
+    color: var(--muted);
     transition: transform 0.3s ease;
   }
 
-  /* Rotación de la flecha cuando se abre */
   details[open] .icon {
     transform: rotate(180deg);
   }
 
   .content {
-    padding-top: 1.5rem;
+    padding: 4px 0 20px;
     animation: slideDown 0.3s ease-out;
   }
 
   @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-10px); }
+    from { opacity: 0; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .content { animation: none; }
+    .icon { transition: none; }
   }
 </style>
